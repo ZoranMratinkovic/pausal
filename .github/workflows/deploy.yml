@@ -1,0 +1,40 @@
+# Posle svakog slanja na GitHub (grana main) fajlovi se preko FTP-a prebacuju na Metanet hosting.
+# Podaci za FTP se NE pišu ovde: upisuju se na GitHub-u u Settings → Secrets and variables → Actions:
+#   FTP_SERVER    npr. ftp.tvojdomen.rs (iz Metanet korisničkog panela)
+#   FTP_USERNAME  FTP korisničko ime
+#   FTP_PASSWORD  FTP lozinka
+#   FTP_DIR       folder na serveru gde je aplikacija, sa / na kraju, npr. /public_html/pausal/
+# config.php, uploads i baza na serveru se ne diraju (nisu u repou, a alat briše samo ono što je sam postavio).
+name: Postavi na Metanet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: metanet-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: FTP upload na Metanet
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_DIR }}
+          protocol: ftp
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            config.php
+            uploads/**
+            data/seed*.json
+            UPUTSTVO.txt
