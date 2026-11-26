@@ -1,0 +1,6 @@
+# Lični podaci i lozinke — ne idu na GitHub
+config.php
+data/seed.json
+data/seed.imported.json
+uploads/*
+!uploads/.htaccess

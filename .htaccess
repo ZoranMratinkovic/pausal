@@ -1,0 +1,13 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Helper files are only included by PHP, never opened directly
+<FilesMatch "^(config|lib)\.php$">
+  Require all denied
+</FilesMatch>
+
+# Larger uploads (documents up to 20 MB)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 20M
+  php_value post_max_size 22M
+</IfModule>
