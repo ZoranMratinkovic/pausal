@@ -1,6 +1,11 @@
-# Lični podaci i lozinke — ne idu na GitHub
+# Lični podaci, lozinke i lokalne stvari — ne idu na GitHub ni na hosting
 config.php
-data/seed.json
-data/seed.imported.json
+reset-lozinke.php
+data/*
+!data/.htaccess
 uploads/*
 !uploads/.htaccess
+*.bak*
+assets/backup2/
+lib/
+dokumenta jasdmina/

@@ -189,6 +189,20 @@ table.list td.r,table.list th.r{text-align:right}
 .slip dt{color:var(--muted)}.slip dd{margin:0;overflow-wrap:anywhere}
 .slip img{width:132px;height:132px;image-rendering:pixelated;background:#fff;padding:6px;border-radius:6px;flex:none}
 #taxTable td{padding:6px}#taxTable input{padding:6px 8px;font-size:13px}
+.db-layout{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media (max-width:980px){.db-layout{grid-template-columns:minmax(0,1fr)}}
+.dcard{padding:16px}
+.dc-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.dc-left{text-align:right;white-space:nowrap}
+.dc-left .num{font-size:1.25rem;font-weight:700}
+.dcard .meter{margin:12px 0 6px;height:8px}
+.dhist{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.dhist th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:left;padding:6px}
+.dhist td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+.dhist .r{text-align:right;white-space:nowrap}
+.dhist tr.dtot td{font-weight:700;border-top:2px solid var(--line)}
+.dpform{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-2)}
+@media (max-width:520px){.dc-top{flex-direction:column}.dc-left{text-align:left}}
 .chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:99px;background:var(--surface-2);font-size:13px;margin:0 6px 6px 0}
 .doc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.doc:first-child{border-top:0}
 .doc a{color:var(--accent);font-weight:550;overflow-wrap:anywhere;min-width:0}
@@ -206,6 +220,7 @@ table.list td.r,table.list th.r{text-align:right}
 .yrow{cursor:pointer}.yrow:hover td{background:var(--surface-2)}.yrow.sel td{background:var(--accent-soft)}
 .rec-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.rec-row:first-child{border-top:0}
 .modal{position:fixed;inset:0;background:rgba(10,15,25,.5);display:grid;place-items:center;z-index:30;padding:16px}
+.modal[hidden]{display:none}
 .modal .card{width:min(600px,100%);max-height:90vh;overflow:auto}
 #pdfStage{position:fixed;left:-10000px;top:0;width:794px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -230,7 +245,7 @@ table.list td.r,table.list th.r{text-align:right}
       <a href="#kalkulator" data-v="kalkulator">Kalkulatori</a>
       <a href="#firma" data-v="firma">Moja firma</a>
     </nav>
-    <div class="acct"><span id="acctName"></span><a href="korisnici.php">Korisnici</a><a href="logout.php">Odjava</a></div>
+    <div class="acct"><span id="acctName"></span><a href="korisnici.php">Moj nalog</a><a href="logout.php">Odjava</a></div>
   </div>
 </header>
 
@@ -327,7 +342,9 @@ table.list td.r,table.list th.r{text-align:right}
           <div class="fields">
             <label class="f full">Izaberi sačuvanog kupca<select id="e-clientPick"></select></label>
             <label class="f full">Naziv<input id="e-c-name" data-k="client.name"></label>
-            <label class="f full">Adresa<input id="e-c-address" data-k="client.address"></label>
+            <label class="f full">Uplata<select id="e-payType" data-k="payType"><option value="domaca">Srpski kupac (domaća uplata, tekući račun + IPS QR)</option><option value="strana">Strani kupac (uplata iz inostranstva, IBAN)</option></select></label>
+            <label class="f full">Adresa<textarea id="e-c-address" data-k="client.address" rows="3" placeholder="Ulica i broj&#10;Poštanski broj i mesto&#10;Država"></textarea><span class="sub">Svaki red (ili deo odvojen zarezom) ide u novi red na računu.</span></label>
+            <label class="f">Telefon<input id="e-c-phone" data-k="client.phone" inputmode="tel"></label>
             <label class="f">PIB<input id="e-c-pib" data-k="client.pib" inputmode="numeric"></label>
             <label class="f">Matični broj<input id="e-c-mb" data-k="client.mb" inputmode="numeric"></label>
           </div>
@@ -379,7 +396,9 @@ table.list td.r,table.list th.r{text-align:right}
         <h3 id="clFormTitle" style="margin-bottom:12px">Dodaj kupca</h3>
         <div class="fields">
           <label class="f full">Naziv<input id="c-name"></label>
-          <label class="f full">Adresa<input id="c-address"></label>
+          <label class="f full">Adresa<textarea id="c-address" rows="3" placeholder="Ulica i broj&#10;Poštanski broj i mesto&#10;Država"></textarea></label>
+          <label class="f full">Uplata<select id="c-payType"><option value="domaca">Srpski kupac (domaća uplata)</option><option value="strana">Strani kupac (uplata iz inostranstva)</option></select></label>
+          <label class="f full">Telefon<input id="c-phone" inputmode="tel"></label>
           <label class="f">PIB<input id="c-pib" inputmode="numeric"></label>
           <label class="f">Matični broj<input id="c-mb" inputmode="numeric"></label>
           <label class="f full">Email<input id="c-email" type="email"></label>
@@ -450,32 +469,22 @@ table.list td.r,table.list th.r{text-align:right}
       <div class="actions"><select id="dbFilter" style="width:auto" aria-label="Prikaz"><option value="open">Otvorena</option><option value="closed">Vraćena</option><option value="all">Sva</option></select></div>
     </div>
     <div id="dbSummary" style="margin-bottom:16px"></div>
-    <div class="grid g2" style="align-items:start">
-      <div class="grid" style="gap:12px"><div id="dbPeople"></div><div id="dbList"></div></div>
-      <div class="grid" style="gap:12px">
-        <div class="card" id="dbPayCard" hidden>
-          <h3 style="margin-bottom:4px">Evidentiraj vraćanje</h3>
-          <p class="sub" id="dbPayFor" style="margin:0 0 12px"></p>
-          <div class="fields">
-            <label class="f">Datum<input type="date" id="dp-date"></label>
-            <label class="f">Iznos<input type="number" step="0.01" inputmode="decimal" id="dp-amount"></label>
-            <label class="f full">Napomena<input id="dp-note" placeholder="npr. gotovina, uplata na račun"></label>
-          </div>
-          <div class="actions" style="margin-top:14px"><button class="primary" id="dpSave">Sačuvaj vraćanje</button><button id="dpAll">Vraćeno sve</button><button id="dpCancel">Otkaži</button></div>
-        </div>
-        <div class="card">
+    <div class="grid db-layout" style="align-items:start">
+      <div class="grid" style="gap:12px;grid-template-columns:minmax(0,1fr)"><div id="dbPeople"></div><div id="dbList"></div></div>
+      <div class="grid" style="gap:12px;grid-template-columns:minmax(0,1fr)">
+        <div class="card" id="dbFormCard">
           <h3 id="dbFormTitle" style="margin-bottom:12px">Novo dugovanje</h3>
           <div class="fields">
             <label class="f full">Smer<select id="d-dir"><option value="in">Neko duguje meni</option><option value="out">Ja dugujem nekome</option></select></label>
             <label class="f full">Ko<input id="d-person" list="dbNames" placeholder="ime i prezime ili firma" autocomplete="off"><datalist id="dbNames"></datalist></label>
-            <label class="f">Iznos<input type="number" step="0.01" inputmode="decimal" id="d-amount"></label>
+            <label class="f"><span id="d-amount-lbl">Iznos</span><input type="number" step="0.01" inputmode="decimal" id="d-amount"></label>
             <label class="f">Valuta<select id="d-cur"><option>RSD</option><option>EUR</option><option>CHF</option><option>USD</option></select></label>
             <label class="f">Datum<input type="date" id="d-date"></label>
             <label class="f">Rok za vraćanje<input type="date" id="d-due"></label>
             <label class="f full">Za šta<input id="d-desc" placeholder="npr. pozajmica, deo za auto, račun #014"></label>
             <label class="f full">Napomena<textarea id="d-note" rows="2"></textarea></label>
           </div>
-          <div id="dbPays"></div>
+          <p class="sub" id="d-edit-hint" style="margin:12px 0 0" hidden>Uplate i dodatna pozajmljivanja menjaš u kartici duga levo (dugme „Istorija“).</p>
           <div class="actions" style="margin-top:14px"><button class="primary" id="dSave">Sačuvaj</button><button id="dCancel" hidden>Otkaži</button></div>
         </div>
       </div>
@@ -808,17 +817,21 @@ document.addEventListener('click',async e=>{
 });
 
 /* ---------- editor ---------- */
-const emptyClient=()=>({name:'',address:'',pib:'',mb:''});
+const emptyClient=()=>({name:'',address:'',phone:'',pib:'',mb:''});
+// layout of the invoice: Serbian payer (tekući račun + IPS QR) or payer from abroad (IBAN, English). Old invoices without payType: by currency.
+const abroad=inv=>inv.payType?inv.payType==='strana':foreign(inv);
+// a client's payment type: as saved on the client, else as on the last invoice to that client
+const clientPay=c=>c.payType||(()=>{const l=sortedInv().find(i=>i.clientId===c.id);return l&&abroad(l)?'strana':'domaca'})();
 function freshDraft(base,type){
   const s=S(),t=today();type=type||'racun';
   const b=base||sortedInv().find(i=>counts(i)&&!isKpoImport(i))||sortedInv().find(isTpl)||sortedInv().find(i=>!isQuote(i));
   return {type,autoNo:true,pristine:true,recurring:b?.recurring||'',number:nextNumber(new Date().getFullYear(),type),kind:b?.kind||'usluge',issueDate:t,serviceDate:t,dueDate:addDays(t,s.dueDays),
     place:s.place||'',client:b?{...emptyClient(),...b.client}:emptyClient(),clientId:b?.clientId||'',
     items:b?.items?.length?b.items.map(x=>({...x})):[{desc:'',unit:'kom',qty:1,price:0}],
-    currency:b?.currency||'RSD',rate:rateFor(b?.currency||'RSD',t)||'',ref:'',status:'izdat',paidDate:'',note:b?.note||''};
+    payType:b?abroad(b)?'strana':'domaca':'domaca',currency:b?.currency||'RSD',rate:rateFor(b?.currency||'RSD',t)||'',ref:'',status:'izdat',paidDate:'',note:b?.note||''};
 }
 function openDraft(d,id){
-  d.type=d.type||'racun';d.recurring=d.recurring||'';draft=d;editingId=id||null;
+  d.type=d.type||'racun';d.recurring=d.recurring||'';d.payType=d.payType||(abroad(d)?'strana':'domaca');d.client={...emptyClient(),...d.client};draft=d;editingId=id||null;
   const nm=isQuote(d)?'Predračun':isAdv(d)?'Avansni račun':isTpl(d)?'Mustra':'Račun';
   $('#edTitle').textContent=id?nm+' '+d.number:'Novi '+nm.toLowerCase();
   $('#edSub').textContent=id?'Izmene se čuvaju klikom na „Sačuvaj”.':(invoices.length?'Popunjeno prema prethodnom računu. Promeni samo ono što treba.':'Popuni podatke i sačuvaj.');
@@ -850,8 +863,8 @@ function fillClientPick(){
 }
 $('#e-clientPick').addEventListener('change',e=>{
   const c=clients.find(c=>c.id===e.target.value);if(!c)return;
-  draft.clientId=c.id;draft.client={name:c.name||'',address:c.address||'',pib:c.pib||'',mb:c.mb||''};
-  ['name','address','pib','mb'].forEach(k=>$('#e-c-'+k).value=draft.client[k]);renderPaper();
+  draft.clientId=c.id;draft.client={name:c.name||'',address:c.address||'',phone:c.phone||'',pib:c.pib||'',mb:c.mb||''};draft.payType=clientPay(c);$('#e-payType').value=draft.payType;
+  ['name','address','phone','pib','mb'].forEach(k=>$('#e-c-'+k).value=draft.client[k]);renderPaper();
 });
 function renderItems(){
   const box=$('#items');box.innerHTML='';
@@ -876,10 +889,10 @@ function renderItems(){
 $('#v-novi').addEventListener('input',()=>{if(draft)draft.pristine=false});
 $('#v-novi').addEventListener('change',()=>{if(draft)draft.pristine=false});
 $('#addItem').onclick=()=>{draft.items.push({desc:'',unit:'kom',qty:1,price:0});renderItems();renderPaper();$('#it-d-'+(draft.items.length-1)).focus()};
-$('#edBlank').onclick=()=>{const t=today(),s=S();openDraft({...freshDraft(),client:emptyClient(),clientId:'',items:[{desc:'',unit:'kom',qty:1,price:0}],note:'',currency:'RSD',rate:''})};
+$('#edBlank').onclick=()=>{const t=today(),s=S();openDraft({...freshDraft(),client:emptyClient(),clientId:'',items:[{desc:'',unit:'kom',qty:1,price:0}],note:'',payType:'domaca',currency:'RSD',rate:''})};
 
 function paperHTML(d){
-  const s=S(),ph=(v,p)=>v?esc(v):`<span class="ph">${p}</span>`,cur=d.currency||'RSD',fx=foreign(d);
+  const s=S(),ph=(v,p)=>v?esc(v):`<span class="ph">${p}</span>`,cur=d.currency||'RSD',fx=abroad(d);
   const q=isQuote(d),total=invTotal(d),refNo=refFor(d);
   const qr=!fx?qrImg(ipsString(d,refNo)):'';
   // number formats as on the original M-TEC invoices
@@ -889,6 +902,8 @@ function paperHTML(d){
   const cell=n=>fx?two(n):`<span class="cur"><span>RSD</span><span>${apo(n)}</span></span>`;
   const priceCell=n=>fx?esc(String(+n||0)):`<span class="cur"><span>RSD</span><span>${apo(n)}</span></span>`;
   const due=fx?(cur==='EUR'?`${enF(total)} €`:`${enF(total)} ${esc(cur)}`):`RSD ${apo(total)}`;
+  // client address one part per line, as on the original invoices (new lines or commas split it)
+  const addrLines=String(d.client?.address||'').split(/\r?\n|,/).map(x=>x.trim()).filter(Boolean);
   const items=(d.items||[]).filter(it=>it.desc||+it.price);
   const rows=[...items];while(rows.length<11)rows.push(null);
   const brand=s.brand||(s.name||'').replace(/^.*\bPR\b\s*/i,'')||'';
@@ -915,7 +930,8 @@ function paperHTML(d){
     <div>
       <div class="p-cap">${fx?'BILL TO':'Primilac'}</div>
       <div class="ln" style="${fx?'':'font-weight:700'}">${ph(d.client?.name,fx?'Client name':'Naziv kupca')}</div>
-      <div class="ln">${ph(d.client?.address,fx?'Address':'Adresa kupca')}</div>
+      ${addrLines.length?addrLines.map(l=>`<div class="ln">${esc(l)}</div>`).join(''):`<div class="ln">${ph('',fx?'Address':'Adresa kupca')}</div>`}
+      ${d.client?.phone?`<div class="ln">${esc(d.client.phone)}</div>`:''}
     </div>
     <div>
       <div class="p-capline"></div>
@@ -976,8 +992,12 @@ async function saveDraft(){
   if(!draft.clientId&&draft.client.name.trim()!==NO_CLIENT){
     const ex=clients.find(c=>c.name.trim().toLowerCase()===draft.client.name.trim().toLowerCase());
     if(ex)draft.clientId=ex.id;
-    else{const r=clRef.doc();await write(()=>r.set({...draft.client,email:'',createdAt:Date.now()}));draft.clientId=r.id}
+    else{const r=clRef.doc();await write(()=>r.set({...draft.client,payType:draft.payType||'',email:'',createdAt:Date.now()}));draft.clientId=r.id}
   }
+  // keep the saved client up to date: payment type (domestic / abroad), address, phone, PIB, MB
+  {const ex=draft.clientId&&clients.find(c=>c.id===draft.clientId);
+   if(ex){const upd={payType:draft.payType||'domaca'};['address','phone','pib','mb'].forEach(k=>{const v=(draft.client[k]||'').trim();if(v)upd[k]=v});
+     if(Object.keys(upd).some(k=>(ex[k]||'')!==upd[k]))await write(()=>clRef.doc(ex.id).update(upd))}}
   const {id,autoNo,pristine,...rest}=draft;
   const data={...rest,number:num,items:draft.items.map(it=>({desc:it.desc||'',unit:it.unit||'',qty:+it.qty||0,price:+it.price||0})),
     rate:+draft.rate||0,total:invTotal(draft),totalRsd:invRsd(draft),
@@ -1022,23 +1042,23 @@ function renderClients(){
   const list=[...clients].sort((a,b)=>a.name.localeCompare(b.name));
   if(!list.length){$('#clientList').innerHTML='<div class="tablewrap"><div class="empty"><strong>Nema sačuvanih kupaca</strong>Dodaj kupca ovde ili samo napravi račun za njega.</div></div>';return}
   const sum={};invoices.forEach(i=>{if(i.clientId&&counts(i))sum[i.clientId]=(sum[i.clientId]||0)+invRsd(i)});
-  $('#clientList').innerHTML=`<div class="tablewrap"><table class="list" style="min-width:480px"><thead><tr><th>Kupac</th><th>PIB</th><th class="r">Ukupno (RSD)</th><th></th></tr></thead><tbody>${list.map(c=>`<tr data-cid="${esc(c.id)}"><td><b>${esc(c.name)}</b><div class="sub">${esc(c.address||'')}</div></td><td class="num">${esc(c.pib||'')}</td><td class="r num">${money(sum[c.id]||0)}</td><td class="r"><div class="actions" style="justify-content:flex-end;flex-wrap:nowrap"><button class="sm" data-cact="inv">Račun</button><button class="sm" data-cact="edit">Izmeni</button><button class="sm danger" data-cact="del">Obriši</button></div></td></tr>`).join('')}</tbody></table></div>`;
+  $('#clientList').innerHTML=`<div class="tablewrap"><table class="list" style="min-width:480px"><thead><tr><th>Kupac</th><th>PIB</th><th class="r">Ukupno (RSD)</th><th></th></tr></thead><tbody>${list.map(c=>`<tr data-cid="${esc(c.id)}"><td><b>${esc(c.name)}</b>${clientPay(c)==='strana'?' <span class="pill neutral">Strani</span>':''}<div class="sub">${esc((c.address||'').replace(/\s*\n\s*/g,', '))}</div></td><td class="num">${esc(c.pib||'')}</td><td class="r num">${money(sum[c.id]||0)}</td><td class="r"><div class="actions" style="justify-content:flex-end;flex-wrap:nowrap"><button class="sm" data-cact="inv">Račun</button><button class="sm" data-cact="edit">Izmeni</button><button class="sm danger" data-cact="del">Obriši</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-cact]');if(!b)return;
   const c=clients.find(x=>x.id===b.closest('tr').dataset.cid);if(!c)return;
-  if(b.dataset.cact==='inv'){const last=sortedInv().find(i=>i.clientId===c.id);const d=freshDraft(last);d.clientId=c.id;d.client={name:c.name,address:c.address||'',pib:c.pib||'',mb:c.mb||''};openDraft(d);go('novi')}
-  if(b.dataset.cact==='edit'){clientEditId=c.id;['name','address','pib','mb','email'].forEach(k=>$('#c-'+k).value=c[k]||'');$('#clFormTitle').textContent='Izmeni kupca';$('#clCancel').hidden=false;$('#c-name').focus()}
+  if(b.dataset.cact==='inv'){const last=sortedInv().find(i=>i.clientId===c.id);const d=freshDraft(last);d.clientId=c.id;d.client={name:c.name,address:c.address||'',phone:c.phone||'',pib:c.pib||'',mb:c.mb||''};d.payType=clientPay(c);openDraft(d);go('novi')}
+  if(b.dataset.cact==='edit'){clientEditId=c.id;['name','address','phone','pib','mb','email'].forEach(k=>$('#c-'+k).value=c[k]||'');$('#c-payType').value=clientPay(c);$('#clFormTitle').textContent='Izmeni kupca';$('#clCancel').hidden=false;$('#c-name').focus()}
   if(b.dataset.cact==='del'){
     if(b.dataset.armed){await write(()=>clRef.doc(c.id).delete());toast('Kupac obrisan')}
     else{b.dataset.armed=1;b.textContent='Potvrdi';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Obriši'}},4000)}
   }
 });
-function resetClientForm(){clientEditId=null;['name','address','pib','mb','email'].forEach(k=>$('#c-'+k).value='');$('#clFormTitle').textContent='Dodaj kupca';$('#clCancel').hidden=true}
+function resetClientForm(){clientEditId=null;['name','address','phone','pib','mb','email'].forEach(k=>$('#c-'+k).value='');$('#c-payType').value='domaca';$('#clFormTitle').textContent='Dodaj kupca';$('#clCancel').hidden=true}
 $('#clCancel').onclick=resetClientForm;
 $('#clSave').onclick=async()=>{
   if(!clRef){toast('Čuvanje nije dostupno');return}
-  const d={};['name','address','pib','mb','email'].forEach(k=>d[k]=$('#c-'+k).value.trim());
+  const d={};['name','address','phone','pib','mb','email'].forEach(k=>d[k]=$('#c-'+k).value.trim());d.payType=$('#c-payType').value;
   if(!d.name){toast('Upiši naziv kupca');return}
   const ref=clientEditId?clRef.doc(clientEditId):clRef.doc();
   const old=clients.find(c=>c.id===clientEditId);
@@ -1168,7 +1188,7 @@ function qrImg(text){
 
 /* ---------- email texts ---------- */
 function openMail(inv,mode){
-  const s=S(),fx=foreign(inv),q=isQuote(inv),amt=money(invTotal(inv))+' '+(inv.currency||'RSD'),who=s.owner||s.name||'',num=inv.number||'',name=inv.client?.name||'';
+  const s=S(),fx=abroad(inv),q=isQuote(inv),amt=money(invTotal(inv))+' '+(inv.currency||'RSD'),who=s.owner||s.name||'',num=inv.number||'',name=inv.client?.name||'';
   const days=inv.dueDate?Math.max(0,Math.round((new Date(today())-new Date(inv.dueDate))/864e5)):0;
   const payFx=`IBAN: ${s.iban||''}\nSWIFT/BIC: ${s.swift||''}${s.bank?'\nBank: '+s.bank:''}\nReference: invoice ${num}`;
   const payRs=`Tekući račun: ${s.account||''}\nPoziv na broj: ${refFor(inv)}`;
@@ -1338,13 +1358,67 @@ document.addEventListener('click',async e=>{
   if(b.dataset.xact==='del'){if(b.dataset.armed){await write(()=>expRef.doc(x.id).delete());toast('Trošak obrisan')}else{b.dataset.armed=1;b.textContent='Potvrdi';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Obriši'}},4000)}}
 });
 
-/* ---------- dugovanja (lična evidencija, van KPO) ---------- */
-let dbPerson='';
-const dPaid=d=>(d.payments||[]).reduce((a,p)=>a+(+p.amount||0),0);
-const dLeft=d=>r2((+d.amount||0)-dPaid(d));
+/* ---------- dugovanja (lična evidencija, van KPO) ----------
+   Dug ima prvobitni iznos (amount) i listu stavki (payments):
+   {date, amount, note, kind}  kind:'pay' = vraćen deo (smanjuje dug), kind:'add' = pozajmljeno još (povećava dug).
+   Stare stavke bez "kind" su vraćanja. */
+let dbPerson='', dbOpenId=null, dbPayId=null;
+const dPaid=d=>(d.payments||[]).filter(p=>p.kind!=='add').reduce((a,p)=>a+(+p.amount||0),0);
+const dAdded=d=>(d.payments||[]).filter(p=>p.kind==='add').reduce((a,p)=>a+(+p.amount||0),0);
+const dTotal=d=>r2((+d.amount||0)+dAdded(d));
+const dLeft=d=>r2(dTotal(d)-dPaid(d));
+const dEntries=d=>(d.payments||[]).map((p,i)=>({...p,i})).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.i-b.i);
 const curSum=(list,f)=>{const o={};list.forEach(d=>{const c=d.currency||'RSD';o[c]=(o[c]||0)+f(d)});return o};
 const curTxt=o=>{const e=Object.entries(o).filter(([,v])=>Math.abs(v)>=0.005);return e.length?e.map(([c,v])=>`${money(v)} ${c}`).join('<br>'):'0,00'};
+const pName=d=>(d.person||'').trim()||'Bez imena';
+
+function debtCard(d,t){
+  const c=d.currency||'RSD',out=d.dir==='out',total=dTotal(d),paid=dPaid(d),left=dLeft(d),closed=left<=0.004;
+  const pct=total>0?Math.max(0,Math.min(100,Math.round(paid/total*100))):0;
+  const st=closed?'<span class="pill ok">Vraćeno</span>':d.due&&d.due<t?'<span class="pill bad">Kasni</span>':paid?'<span class="pill warn">Delimično</span>':'';
+  const ent=dEntries(d),showHist=dbOpenId===d.id||dbPayId===d.id;
+  let hist='';
+  if(showHist){
+    let run=+d.amount||0;
+    const rows=[`<tr><td class="num">${dmy(d.date)}</td><td>${out?'Pozajmila sam od njega/nje':'Pozajmljeno'}${d.desc?' · '+esc(d.desc):''}</td><td class="r num">${money(d.amount)}</td><td class="r num">${money(run)}</td><td></td></tr>`];
+    ent.forEach(p=>{const add=p.kind==='add',a=+p.amount||0;run=r2(run+(add?a:-a));
+      rows.push(`<tr><td class="num">${dmy(p.date)}</td><td>${add?(out?'Pozajmila sam još':'Pozajmio/la još'):(out?'Vratila sam':'Vratio/la')}${p.note?' · '+esc(p.note):''}</td>
+        <td class="r num" style="color:var(${add?'--bad':'--ok'})">${add?'+':'−'}${money(a)}</td><td class="r num">${money(run)}</td>
+        <td class="r"><button class="sm danger" data-dpdel="${p.i}" title="Obriši ovu stavku" aria-label="Obriši stavku">✕</button></td></tr>`)});
+    rows.push(`<tr class="dtot"><td colspan="3">Ostalo da se vrati</td><td class="r num">${money(left)} ${c}</td><td></td></tr>`);
+    hist=`<table class="dhist"><thead><tr><th>Datum</th><th>Šta</th><th class="r">Iznos ${c}</th><th class="r">Stanje</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  }
+  const form=dbPayId===d.id?`<div class="dpform">
+      <div class="fields">
+        <label class="f full">Šta se desilo<select id="dp-kind">
+          <option value="pay">${out?'Ja sam vratila deo':'Vratio/la mi je deo'}</option>
+          <option value="add">${out?'Pozajmila sam još od njega/nje':'Pozajmio/la je još od mene'}</option></select></label>
+        <label class="f">Datum<input type="date" id="dp-date"></label>
+        <label class="f">Iznos (${c})<input type="number" step="0.01" min="0" inputmode="decimal" id="dp-amount" placeholder="npr. 350"></label>
+        <label class="f full">Napomena<input id="dp-note" placeholder="npr. gotovina, uplata na račun"></label>
+      </div>
+      <div class="actions" style="margin-top:12px"><button class="sm primary" data-bact="psave">Sačuvaj</button><button class="sm" data-bact="pall">Vraćeno sve (${money(left)} ${c})</button><button class="sm" data-bact="pcancel">Otkaži</button></div>
+    </div>`:'';
+  return `<div class="card dcard" data-bid="${esc(d.id)}">
+    <div class="dc-top">
+      <div><b>${esc(pName(d))}</b> <span class="pill ${out?'bad':'neutral'}">${out?'ja dugujem':'duguje meni'}</span> ${st}
+        <div class="sub">${d.desc?esc(d.desc)+' · ':''}od ${dmy(d.date)}${d.due?' · rok '+dmy(d.due):''}</div></div>
+      <div class="dc-left"><div class="label">${closed?'Zatvoreno':'Ostalo'}</div><div class="num" style="color:var(${closed?'--muted':out?'--bad':'--ok'})">${money(Math.max(0,left))} ${c}</div></div>
+    </div>
+    <div class="meter"><i style="width:${pct}%"></i></div>
+    <div class="sub">Vraćeno ${money(paid)} od ${money(total)} ${c} (${pct}%)${dAdded(d)?` · uključeno i dodatno pozajmljeno ${money(dAdded(d))}`:''}</div>
+    ${hist}${form}
+    <div class="actions" style="margin-top:12px">
+      ${closed||dbPayId===d.id?'':`<button class="sm primary" data-bact="pay">+ Uplata / promena</button>`}
+      <button class="sm" data-bact="hist">${showHist?'Sakrij istoriju':`Istorija (${ent.length})`}</button>
+      <button class="sm" data-bact="edit">Izmeni</button><button class="sm danger" data-bact="del">Obriši</button>
+    </div>
+  </div>`;
+}
+
 function renderDebts(){
+  // keep what was typed in an open payment form across re-renders
+  const keep=dbPayId&&$('#dp-amount')?{k:$('#dp-kind').value,d:$('#dp-date').value,a:$('#dp-amount').value,n:$('#dp-note').value}:null;
   const open=debts.filter(d=>dLeft(d)>0.004),t=today();
   const inOpen=open.filter(d=>d.dir!=='out'),outOpen=open.filter(d=>d.dir==='out'),late=open.filter(d=>d.due&&d.due<t);
   $('#dbSummary').innerHTML=`<div class="grid g3" style="gap:12px">
@@ -1352,62 +1426,73 @@ function renderDebts(){
     <div class="card"><div class="label">Ja dugujem</div><div class="big num" style="font-size:1.35rem;color:var(--bad)">${curTxt(curSum(outOpen,dLeft))}</div><div class="sub">${outOpen.length} otvoren${outOpen.length===1?'o':'ih'}</div></div>
     <div class="card"><div class="label">Prošao rok</div><div class="big num" style="font-size:1.35rem">${late.length}</div><div class="sub">${late.length?curTxt(curSum(late,d=>d.dir==='out'?-dLeft(d):dLeft(d))):'sve u roku'}</div></div></div>`;
   // per-person balance: + they owe me, − I owe them
-  const ppl={};open.forEach(d=>{const k=(d.person||'').trim()||'Bez imena';(ppl[k]=ppl[k]||[]).push(d)});
+  const ppl={};open.forEach(d=>{(ppl[pName(d)]=ppl[pName(d)]||[]).push(d)});
   const names=Object.keys(ppl).sort((a,b)=>a.localeCompare(b,'sr'));
-  if(dbPerson&&!debts.some(d=>((d.person||'').trim()||'Bez imena')===dbPerson))dbPerson='';
+  if(dbPerson&&!debts.some(d=>pName(d)===dbPerson))dbPerson='';
   $('#dbPeople').innerHTML=names.length?`<div class="card"><div class="label" style="margin-bottom:8px">Po osobi (klikni za filter)</div>${dbPerson?`<span class="chip" data-dperson="" style="cursor:pointer">✕ Svi</span>`:''}${names.map(n=>{const o=curSum(ppl[n],d=>d.dir==='out'?-dLeft(d):dLeft(d));
     const s=Object.entries(o).filter(([,v])=>Math.abs(v)>=0.005).map(([c,v])=>`<b class="num" style="color:var(${v<0?'--bad':'--ok'})">${v<0?'−':'+'}${money(Math.abs(v))} ${c}</b>`).join(' ')||'<b class="num">0</b>';
     return `<span class="chip" data-dperson="${esc(n)}" style="cursor:pointer;${n===dbPerson?'outline:2px solid var(--accent)':''}">${esc(n)} ${s}</span>`}).join('')}
     <p class="sub" style="margin:4px 0 0">+ duguje tebi · − ti duguješ</p></div>`:'';
   $('#dbNames').innerHTML=[...new Set(debts.map(d=>(d.person||'').trim()).filter(Boolean))].sort().map(n=>`<option value="${esc(n)}">`).join('');
   const f=$('#dbFilter').value;
-  const list=debts.filter(d=>f==='all'||(f==='open')===(dLeft(d)>0.004)).filter(d=>!dbPerson||((d.person||'').trim()||'Bez imena')===dbPerson)
+  const list=debts.filter(d=>f==='all'||(f==='open')===(dLeft(d)>0.004)).filter(d=>!dbPerson||pName(d)===dbPerson)
     .sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(b.date||'').localeCompare(a.date||''));
-  $('#dbList').innerHTML=list.length?`<div class="tablewrap"><table class="list" style="min-width:560px"><thead><tr><th>Ko / za šta</th><th>Datum</th><th>Rok</th><th class="r">Iznos</th><th class="r">Ostalo</th><th></th></tr></thead><tbody>${list.map(d=>{
-      const left=dLeft(d),paid=dPaid(d),c=d.currency||'RSD',closed=left<=0.004;
-      const st=closed?'<span class="pill ok">Vraćeno</span>':d.due&&d.due<t?'<span class="pill bad">Kasni</span>':paid?'<span class="pill warn">Delimično</span>':'';
-      return `<tr data-bid="${esc(d.id)}"><td><b>${esc(d.person||'Bez imena')}</b> <span class="pill ${d.dir==='out'?'bad':'neutral'}">${d.dir==='out'?'ja dugujem':'duguje meni'}</span> ${st}<div class="sub">${esc(d.desc||'')}${paid?` · vraćeno ${money(paid)} ${c} (${(d.payments||[]).length}×)`:''}</div></td>
-        <td class="num">${dmy(d.date)}</td><td class="num">${dmy(d.due)}</td><td class="r num">${money(d.amount)} ${c}</td><td class="r num"><b>${closed?'—':money(left)+' '+c}</b></td>
-        <td class="r"><div class="actions" style="justify-content:flex-end;flex-wrap:nowrap">${closed?'':`<button class="sm primary" data-bact="pay">Vraćeno</button>`}<button class="sm" data-bact="edit">Izmeni</button><button class="sm danger" data-bact="del">Obriši</button></div></td></tr>`}).join('')}</tbody></table></div>`
+  $('#dbList').innerHTML=list.length?`<div class="grid" style="gap:12px;grid-template-columns:minmax(0,1fr)">${list.map(d=>debtCard(d,t)).join('')}</div>`
     :`<div class="tablewrap"><div class="empty"><strong>${debts.length?'Nema stavki za ovaj prikaz':'Još nema dugovanja'}</strong>${debts.length?'Promeni filter gore desno.':'Upiši prvo u formi pored.'}</div></div>`;
-  if(debtEditId)renderDebtPays();
-}
-function renderDebtPays(){
-  const d=debts.find(x=>x.id===debtEditId),p=d?.payments||[];
-  $('#dbPays').innerHTML=p.length?`<div class="label" style="margin:14px 0 6px">Vraćanja</div><table class="res">${p.map((x,i)=>`<tr><td>${dmy(x.date)} ${esc(x.note||'')}</td><td>${money(x.amount)} <button class="sm danger" data-dpdel="${i}" style="margin-left:6px">✕</button></td></tr>`).join('')}</table>`:'';
+  if(dbPayId&&$('#dp-amount')){
+    if(keep){$('#dp-kind').value=keep.k;$('#dp-date').value=keep.d;$('#dp-amount').value=keep.a;$('#dp-note').value=keep.n}
+    else{$('#dp-date').value=today()}
+  }
 }
 $('#dbFilter').addEventListener('change',renderDebts);
 function resetDebtForm(){debtEditId=null;$('#d-dir').value='in';$('#d-person').value='';$('#d-amount').value='';$('#d-cur').value='RSD';$('#d-date').value=today();$('#d-due').value='';$('#d-desc').value='';$('#d-note').value='';
-  $('#dbFormTitle').textContent='Novo dugovanje';$('#dCancel').hidden=true;$('#dbPays').innerHTML=''}
-function closePay(){debtPayId=null;$('#dbPayCard').hidden=true}
+  $('#dbFormTitle').textContent='Novo dugovanje';$('#d-amount-lbl').textContent='Iznos';$('#d-edit-hint').hidden=true;$('#dCancel').hidden=true}
 resetDebtForm();
-$('#dCancel').onclick=resetDebtForm;$('#dpCancel').onclick=closePay;
+$('#dCancel').onclick=resetDebtForm;
 $('#dSave').onclick=async()=>{
   if(!debtRef){toast('Čuvanje nije dostupno');return}
   const d={dir:$('#d-dir').value,person:$('#d-person').value.trim(),amount:+$('#d-amount').value||0,currency:$('#d-cur').value,date:$('#d-date').value||today(),due:$('#d-due').value,desc:$('#d-desc').value.trim(),note:$('#d-note').value.trim(),updatedAt:Date.now()};
   if(!d.person){toast('Upiši ko');$('#d-person').focus();return}
-  if(!d.amount){toast('Upiši iznos');$('#d-amount').focus();return}
+  if(!(d.amount>0)){toast('Upiši iznos');$('#d-amount').focus();return}
   const old=debtEditId&&debts.find(x=>x.id===debtEditId);
   d.payments=old?.payments||[];if(!old)d.createdAt=Date.now();
   const ref=debtEditId?debtRef.doc(debtEditId):debtRef.doc();
   if(await write(()=>old?ref.update(d):ref.set(d))!==false){toast('Sačuvano');resetDebtForm()}
 };
-async function addPay(d,amount){
-  const p=[...(d.payments||[]),{date:$('#dp-date').value||today(),amount:r2(amount),note:$('#dp-note').value.trim()}];
-  if(await write(()=>debtRef.doc(d.id).update({payments:p,updatedAt:Date.now()}))!==false){toast(dLeft({...d,payments:p})<=0.004?'Dug je zatvoren':'Vraćanje upisano');closePay()}
+async function addEntry(d,kind,amount){
+  const e={date:$('#dp-date').value||today(),amount:r2(amount),note:$('#dp-note').value.trim(),kind};
+  const p=[...(d.payments||[]),e];
+  if(await write(()=>debtRef.doc(d.id).update({payments:p,updatedAt:Date.now()}))!==false){
+    dbPayId=null;dbOpenId=d.id;
+    toast(dLeft({...d,payments:p})<=0.004?'Dug je ceo vraćen i zatvoren':kind==='add'?'Dug je povećan':`Upisano. Ostalo: ${money(dLeft({...d,payments:p}))} ${d.currency||'RSD'}`);
+    renderDebts();
+  }
 }
-$('#dpSave').onclick=()=>{const d=debts.find(x=>x.id===debtPayId);if(!d)return;const a=+$('#dp-amount').value||0;if(!a){toast('Upiši iznos');return}addPay(d,a)};
-$('#dpAll').onclick=()=>{const d=debts.find(x=>x.id===debtPayId);if(d)addPay(d,dLeft(d))};
 document.addEventListener('click',async e=>{
   const ch=e.target.closest('[data-dperson]');if(ch){dbPerson=ch.dataset.dperson===dbPerson?'':ch.dataset.dperson;renderDebts();return}
+  if(!e.target.closest('#dbList'))return;
+  const card=e.target.closest('[data-bid]');if(!card)return;
+  const d=debts.find(v=>v.id===card.dataset.bid);if(!d)return;
   const pd=e.target.closest('[data-dpdel]');
-  if(pd){const d=debts.find(x=>x.id===debtEditId);if(!d)return;const p=(d.payments||[]).filter((_,i)=>i!==+pd.dataset.dpdel);await write(()=>debtRef.doc(d.id).update({payments:p}));toast('Vraćanje obrisano');return}
-  const b=e.target.closest('[data-bact]');if(!b||!b.closest('#dbList'))return;
-  const d=debts.find(v=>v.id===b.closest('tr').dataset.bid);if(!d)return;
-  if(b.dataset.bact==='pay'){debtPayId=d.id;$('#dbPayFor').textContent=`${d.person} · ostalo ${money(dLeft(d))} ${d.currency||'RSD'}`;$('#dp-date').value=today();$('#dp-amount').value=dLeft(d);$('#dp-note').value='';$('#dbPayCard').hidden=false;$('#dp-amount').focus()}
-  if(b.dataset.bact==='edit'){debtEditId=d.id;$('#d-dir').value=d.dir||'in';$('#d-person').value=d.person||'';$('#d-amount').value=d.amount||'';$('#d-cur').value=d.currency||'RSD';$('#d-date').value=d.date||'';$('#d-due').value=d.due||'';$('#d-desc').value=d.desc||'';$('#d-note').value=d.note||'';
-    $('#dbFormTitle').textContent='Izmeni dugovanje';$('#dCancel').hidden=false;renderDebtPays();$('#d-person').focus()}
-  if(b.dataset.bact==='del'){if(b.dataset.armed){await write(()=>debtRef.doc(d.id).delete());if(debtEditId===d.id)resetDebtForm();if(debtPayId===d.id)closePay();toast('Obrisano')}else{b.dataset.armed=1;b.textContent='Potvrdi';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Obriši'}},4000)}}
+  if(pd){const x=(d.payments||[])[+pd.dataset.dpdel];if(!x)return;
+    if(!confirm(`Obrisati stavku ${dmy(x.date)} ${x.kind==='add'?'+':'−'}${money(x.amount)} ${d.currency||'RSD'}?`))return;
+    const p=(d.payments||[]).filter((_,i)=>i!==+pd.dataset.dpdel);
+    if(await write(()=>debtRef.doc(d.id).update({payments:p,updatedAt:Date.now()}))!==false)toast('Stavka obrisana');return}
+  const b=e.target.closest('[data-bact]');if(!b)return;
+  const a=b.dataset.bact;
+  if(a==='pay'){dbPayId=d.id;dbOpenId=d.id;renderDebts();$('#dp-date').value=today();$('#dp-amount').focus();return}
+  if(a==='pcancel'){dbPayId=null;renderDebts();return}
+  if(a==='psave'||a==='pall'){
+    const kind=a==='pall'?'pay':$('#dp-kind').value,left=dLeft(d);
+    const amt=a==='pall'?left:+$('#dp-amount').value||0;
+    if(!(amt>0)){toast('Upiši iznos');$('#dp-amount').focus();return}
+    if(kind==='pay'&&amt>left+0.004){toast(`Iznos je veći od ostatka duga (${money(left)} ${d.currency||'RSD'})`);$('#dp-amount').focus();return}
+    addEntry(d,kind,amt);return}
+  if(a==='hist'){dbOpenId=dbOpenId===d.id?null:d.id;if(dbOpenId!==d.id&&dbPayId===d.id)dbPayId=null;renderDebts();return}
+  if(a==='edit'){debtEditId=d.id;$('#d-dir').value=d.dir||'in';$('#d-person').value=d.person||'';$('#d-amount').value=d.amount||'';$('#d-cur').value=d.currency||'RSD';$('#d-date').value=d.date||'';$('#d-due').value=d.due||'';$('#d-desc').value=d.desc||'';$('#d-note').value=d.note||'';
+    $('#dbFormTitle').textContent='Izmeni dugovanje';$('#d-amount-lbl').textContent='Prvobitni iznos duga';$('#d-edit-hint').hidden=false;$('#dCancel').hidden=false;
+    $('#dbFormCard').scrollIntoView({behavior:'smooth',block:'start'});$('#d-person').focus({preventScroll:true});return}
+  if(a==='del'){if(b.dataset.armed){await write(()=>debtRef.doc(d.id).delete());if(debtEditId===d.id)resetDebtForm();if(dbPayId===d.id)dbPayId=null;toast('Obrisano')}else{b.dataset.armed=1;b.textContent='Potvrdi brisanje';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Obriši'}},4000)}}
 });
 
 /* ---------- dokumenti ---------- */

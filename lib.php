@@ -17,7 +17,8 @@ function cfg(): array
 {
     static $c = null;
     if ($c === null) {
-        $c = require __DIR__ . '/config.php';
+        // On a fresh server there is no config.php yet: install.php asks for the database and writes it.
+        $c = is_file(__DIR__ . '/config.php') ? require __DIR__ . '/config.php' : ['dsn' => '', 'user' => '', 'pass' => ''];
     }
     return $c;
 }
@@ -200,5 +201,29 @@ a{color:var(--accent)}.brand{text-align:center;font-weight:700;margin-bottom:18p
 
 function page_foot(): void
 {
+    // "Eye" button on every password field: click to show / hide what you typed.
+    echo '<style>
+.pw{position:relative;display:block}.pw input{width:100%;padding-right:44px}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;padding:6px 8px;color:var(--muted);cursor:pointer;line-height:0;border-radius:6px}
+.pw-eye:hover{color:var(--fg)}.pw-eye:focus-visible{outline:2px solid var(--accent)}
+</style>
+<script>
+(function(){
+  var open=\'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>\';
+  var shut=\'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>\';
+  document.querySelectorAll(\'input[type="password"]\').forEach(function(inp){
+    var wrap=document.createElement("span");wrap.className="pw";
+    inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+    var b=document.createElement("button");b.type="button";b.className="pw-eye";
+    b.innerHTML=open;b.title="Prikaži lozinku";b.setAttribute("aria-label","Prikaži lozinku");
+    b.addEventListener("click",function(){
+      var show=inp.type==="password";inp.type=show?"text":"password";
+      b.innerHTML=show?shut:open;var t=show?"Sakrij lozinku":"Prikaži lozinku";b.title=t;b.setAttribute("aria-label",t);
+      inp.focus();
+    });
+    wrap.appendChild(b);
+  });
+})();
+</script>';
     echo '</body></html>';
 }

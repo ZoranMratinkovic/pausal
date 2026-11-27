@@ -1,12 +1,12 @@
-MOJ PAUŠAL — PHP + MySQL verzija
-=================================
+MOJ PAUŠAL — PHP + MySQL
+========================
 
 Šta treba na hostingu
 ---------------------
 - PHP 7.4 ili noviji (radi i na PHP 8.x)
 - MySQL ili MariaDB baza
 - Apache (običan cPanel hosting) — fajlovi .htaccess štite podatke
-- HTTPS (SSL) — preporučeno, većina hostinga ga daje besplatno (Let's Encrypt)
+- HTTPS (SSL) — većina hostinga ga daje besplatno (Let's Encrypt)
 
 
 1. Napravi bazu (cPanel → MySQL Databases)
@@ -14,60 +14,52 @@ MOJ PAUŠAL — PHP + MySQL verzija
 - Napravi novu bazu, npr.  korisnik_pausal
 - Napravi korisnika baze sa lozinkom
 - Dodeli tom korisniku SVA prava na tu bazu (ALL PRIVILEGES)
+- Zapiši: naziv baze, korisnika i lozinku
 
 
-2. Upiši podatke baze u config.php
-----------------------------------
-Otvori config.php i upiši:
-    'dsn'  => 'mysql:host=localhost;dbname=IME_BAZE;charset=utf8mb4',
-    'user' => 'KORISNIK_BAZE',
-    'pass' => 'LOZINKA_BAZE',
-
-
-3. Prebaci fajlove na hosting
------------------------------
-Preko cPanel → File Manager ili FTP prebaci CEO folder pausal-php,
-npr. u public_html/pausal  (adresa će biti https://tvojsajt.rs/pausal).
+2. Postavi fajlove
+------------------
+Sa GitHub-a (cPanel → Git Version Control → Create → Clone URL:
+https://github.com/ZoranMratinkovic/pausal.git) ili ručno (File Manager / FTP).
 Folderi data i uploads moraju da budu upisivi (dozvole 755).
 
 
-4. Instalacija (samo jednom)
-----------------------------
-Otvori u browseru:  https://tvojsajt.rs/pausal/install.php
-Upiši ime, email i lozinku — to je tvoj nalog za prijavu.
-Instalacija sama ubacuje sve tvoje dosadašnje podatke
-(podaci o firmi, logo, računi #001–#025, mustra, kupci).
+3. Instalacija (samo jednom) — sve u browseru
+---------------------------------------------
+Otvori adresu sajta (ili folder gde si postavio aplikaciju).
+Sama te vodi na instalaciju:
+  Korak 1: upiši naziv baze, korisnika i lozinku baze → config.php se napravi sam.
+  Korak 2: upiši ime, email i lozinku za prijavu.
+           Kod "Tvoji dosadašnji podaci" izaberi fajl podaci-za-prenos.json
+           (računi, kupci, dugovanja, podaci o firmi, logo i potpis).
 Posle toga instalacija više ne može ponovo da se pokrene.
 
 
-5. Svakodnevni rad
+4. Svakodnevni rad
 ------------------
-- Otvori https://tvojsajt.rs/pausal i prijavi se emailom i lozinkom.
-- Gore desno: "Korisnici" (dodaj još nekog, promeni lozinku) i "Odjava".
-- Svi korisnici vide iste podatke firme.
+- Otvori sajt i prijavi se emailom i lozinkom.
+- Gore desno: "Moj nalog" (lozinka, korisnici) i "Odjava".
+
+
+Šta NIKAD ne ide na GitHub
+--------------------------
+config.php (lozinka baze), folder data (podaci), uploads (dokumenti),
+reset-lozinke.php. To je upisano u .gitignore.
 
 
 Rezervna kopija
 ---------------
 - U aplikaciji: Moja firma → "Preuzmi kopiju (.json)" — jednom mesečno.
-- Na hostingu: cPanel → phpMyAdmin → izaberi bazu → Export (sačuva sve).
-- Otpremljeni dokumenti su u folderu uploads.
+- Na hostingu: cPanel → phpMyAdmin → izaberi bazu → Export.
 
 
-Probaj prvo na svom računaru (XAMPP)
-------------------------------------
-1. Kopiraj folder pausal-php u  C:\xampp\htdocs\pausal
-2. U XAMPP Control Panel pokreni Apache i MySQL
-3. Otvori http://localhost/phpmyadmin i napravi bazu "pausal" (utf8mb4_unicode_ci)
-4. config.php je već podešen za XAMPP (korisnik root, bez lozinke)
-5. Otvori http://localhost/pausal/install.php
+Na svom računaru (XAMPP)
+------------------------
+Aplikacija radi iz C:\xampp\htdocs\pausal (http://localhost:8080/pausal).
+U XAMPP Control Panel pokreni Apache i MySQL.
 
 
 Ako hosting koristi Nginx (ne Apache)
 -------------------------------------
 Zatraži od hostinga da zabrani pristup folderima data/, uploads/ i app/
 i fajlovima config.php i lib.php (to na Apache-u rade .htaccess fajlovi).
-
-GITHUB
-Fajl config.php se ne čuva na GitHub-u (u njemu je lozinka baze).
-Posle preuzimanja sa GitHub-a: kopiraj config.example.php u config.php i upiši podatke baze.
