@@ -384,6 +384,7 @@ table.list td.r,table.list th.r{text-align:right}
       <select id="yearFilter"></select>
       <select id="statusFilter"><option value="">Svi računi</option><option value="izdat">Neplaćeni</option><option value="placen">Plaćeni</option><option value="storniran">Stornirani</option><option value="avans">Avansni računi</option><option value="sablon">Mustre</option><option value="predracun">Predračuni</option></select>
     </div>
+    <div id="paySummary" style="margin-bottom:12px"></div>
     <div id="invList"></div>
   </section>
 
@@ -635,6 +636,21 @@ table.list td.r,table.list th.r{text-align:right}
     <div class="actions" style="margin-top:12px"><button class="primary" id="impGo" disabled>Uvezi</button><button id="impClose">Zatvori</button></div>
   </div>
 </div>
+<div class="modal" id="payModal" hidden>
+  <div class="card" role="dialog" aria-labelledby="payTitle">
+    <h3 id="payTitle">Uplata</h3>
+    <p class="sub" style="margin:4px 0 14px" id="payHint"></p>
+    <div class="fields">
+      <label class="f">Datum uplate<input type="date" id="pm-date"></label>
+      <label class="f"><span id="pm-amt-lbl">Koliko je leglo</span><input type="number" step="0.01" inputmode="decimal" id="pm-amt"></label>
+      <label class="f" id="pm-rsd-box"><span>Koliko dinara si dobila posle konverzije (RSD)</span><input type="number" step="0.01" inputmode="decimal" id="pm-rsd" placeholder="upiši kad konvertuješ"></label>
+      <label class="f" id="pm-cdate-box">Datum konverzije<input type="date" id="pm-cdate"></label>
+      <label class="f full">Napomena (ne štampa se)<input id="pm-note" placeholder="npr. provizija banke, delimična uplata"></label>
+    </div>
+    <div id="pm-info" class="sub" style="margin-top:12px"></div>
+    <div class="actions" style="margin-top:14px"><button class="primary" id="pmSave">Sačuvaj uplatu</button><button id="pmUnpaid" class="danger" hidden>Vrati na neplaćen</button><button id="pmClose">Zatvori</button></div>
+  </div>
+</div>
 <div class="modal" id="mailModal" hidden>
   <div class="card" role="dialog" aria-labelledby="mailTitle">
     <h3 id="mailTitle">Tekst za email</h3>
@@ -776,9 +792,9 @@ function statusPill(i){
 }
 function invTable(list,compact){
   if(!list.length)return `<div class="tablewrap"><div class="empty"><strong>Još nema računa</strong>Klikni „Novi račun” i sačuvaj prvi. Raniji računi iz Excela unesi isto tako, da bi limiti bili tačni.</div></div>`;
-  return `<div class="tablewrap"><table class="list"><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th class="r">Iznos</th><th>Status</th><th class="r"></th></tr></thead><tbody>${
+  return `<div class="tablewrap"><table class="list"><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th class="r">Iznos</th><th class="r">Leglo</th><th>Status</th><th class="r"></th></tr></thead><tbody>${
     list.map(i=>`<tr data-id="${esc(i.id)}"><td class="num"><b>${esc(i.number)}</b></td><td class="num">${dmy(i.issueDate)}</td><td>${esc(i.client?.name||'')}</td>
-    <td class="r num">${money(invTotal(i))} ${esc(i.currency||'RSD')}</td><td>${statusPill(i)}</td>
+    <td class="r num">${money(invTotal(i))} ${esc(i.currency||'RSD')}</td><td class="r num">${receivedCell(i)}</td><td>${statusPill(i)}</td>
     <td class="r"><div class="actions" style="justify-content:flex-end;flex-wrap:nowrap">
       <button class="sm" data-act="open">Otvori</button>
       ${isTpl(i)?'<button class="sm primary" data-act="copy">Novi račun iz mustre</button>':''}
@@ -786,7 +802,7 @@ function invTable(list,compact){
       ${isAdv(i)&&!i.convertedTo&&counts(i)?'<button class="sm primary" data-act="final">Konačni račun</button>':''}
       ${overdue(i)?'<button class="sm" data-act="remind">Opomena</button>':''}
       ${isTpl(i)?'':'<button class="sm" data-act="copy">Kopiraj</button>'}
-      ${compact?'':`<button class="sm" data-act="mail">Email</button>${counts(i)?`<button class="sm" data-act="paid">${i.status==='placen'?'Vrati na neplaćen':'Plaćen'}</button>`:''}<button class="sm danger" data-act="del">Obriši</button>`}
+      ${compact?'':`<button class="sm" data-act="mail">Email</button>${counts(i)?`<button class="sm${i.status==='placen'?'':' primary'}" data-act="paid">${i.status==='placen'?'Uplata':'Plaćen'}</button>`:''}<button class="sm danger" data-act="del">Obriši</button>`}
     </div></td></tr>`).join('')}</tbody></table></div>`;
 }
 function renderList(){
@@ -796,7 +812,77 @@ function renderList(){
   const q=$('#q').value.trim().toLowerCase(),st=$('#statusFilter').value;
   const list=sortedInv().filter(i=>(!yf.value||(i.issueDate||'').startsWith(yf.value))&&(!st||(st==='predracun'?isQuote(i):st==='avans'?isAdv(i):st==='sablon'?isTpl(i):!isQuote(i)&&!isTpl(i)&&(i.status||'izdat')===st))&&(!q||(i.number+' '+(i.client?.name||'')).toLowerCase().includes(q)));
   $('#invList').innerHTML=invTable(list,false);
+  renderPaySummary(list);
 }
+
+/* ---------- uplate: koliko je leglo (u valuti računa) i koliko dinara posle konverzije ----------
+   Invoice fields: received (amount that arrived, invoice currency), paidDate, rsdReceived (RSD after conversion; for
+   RSD invoices = received), convDate, payNote. KPO and limits keep using the NBS rate (invRsd); this is only her own record. */
+const curOf=i=>i.currency||'RSD';
+const recv=i=>i.received!=null&&i.received!==''?+i.received:null;
+const rsdGot=i=>curOf(i)==='RSD'?recv(i):(i.rsdReceived!=null&&i.rsdReceived!==''?+i.rsdReceived:null);
+function receivedCell(i){
+  if(!counts(i)||i.status!=='placen')return '<span class="sub">—</span>';
+  const r=recv(i),c=curOf(i);
+  if(r==null)return '<span class="sub">nije upisano</span>';
+  const short=r<invTotal(i)-0.004?` <span class="pill warn" title="Leglo manje od iznosa računa">−${money(invTotal(i)-r)}</span>`:'';
+  if(c==='RSD')return `${money(r)} RSD${short}`;
+  const g=rsdGot(i);
+  return `${money(r)} ${esc(c)}${short}<div class="sub">${g!=null?'= '+money(g)+' RSD':'<span class="pill warn">nije konvertovano</span>'}</div>`;
+}
+function renderPaySummary(list){
+  const paid=list.filter(i=>counts(i)&&i.status==='placen'),by={};
+  paid.forEach(i=>{const c=curOf(i),r=recv(i);const o=by[c]=by[c]||{n:0,rec:0,miss:0,rsd:0,conv:0,notConv:0,kpo:0};
+    if(r==null){o.miss++;return}
+    o.n++;o.rec+=r;const g=rsdGot(i);if(g!=null){o.rsd+=g;o.conv++;o.kpo+=invRsd(i)}else o.notConv+=r});
+  const cs=Object.keys(by).sort((a,b)=>a==='RSD'?1:b==='RSD'?-1:a.localeCompare(b));
+  if(!cs.length){$('#paySummary').innerHTML='';return}
+  const totRsd=cs.reduce((a,c)=>a+by[c].rsd,0);
+  $('#paySummary').innerHTML=`<div class="card"><div class="label" style="margin-bottom:10px">Leglo na račun${$('#yearFilter').value?' · '+esc($('#yearFilter').value):''}</div>
+    <div class="grid g3" style="gap:12px">${cs.map(c=>{const o=by[c];return `<div><div class="sub">${c==='RSD'?'Dinarski računi':'U '+esc(c)}</div>
+      <div class="big num" style="font-size:1.25rem">${money(o.rec)} ${esc(c)}</div>
+      ${c==='RSD'?'':`<div class="sub">${o.conv?`konvertovano u ${money(o.rsd)} RSD`:''}${o.notConv?`${o.conv?' · ':''}<span class="pill warn">${money(o.notConv)} ${esc(c)} nije konvertovano</span>`:''}${o.conv&&Math.abs(o.rsd-o.kpo)>=1?`<br>u odnosu na kurs iz KPO: ${o.rsd-o.kpo>0?'+':'−'}${money(Math.abs(o.rsd-o.kpo))} RSD`:''}</div>`}
+      ${o.miss?`<div class="sub">${o.miss} plaćen${o.miss===1?'':'ih'} bez upisanog iznosa</div>`:''}</div>`}).join('')}
+      <div><div class="sub">Ukupno u dinarima (dobila si)</div><div class="big num" style="font-size:1.25rem">${money(totRsd)} RSD</div></div></div></div>`;
+}
+let payInv=null;
+function openPay(inv){
+  payInv=inv;const c=curOf(inv),fx=c!=='RSD',paid=inv.status==='placen',t=invTotal(inv);
+  $('#payTitle').textContent=`Uplata · račun ${inv.number}`;
+  $('#payHint').textContent=`${inv.client?.name||''} · iznos računa ${money(t)} ${c}`;
+  $('#pm-date').value=inv.paidDate||today();
+  $('#pm-amt-lbl').textContent=`Koliko je leglo (${c})`;
+  $('#pm-amt').value=recv(inv)!=null?recv(inv):t;
+  $('#pm-rsd-box').hidden=$('#pm-cdate-box').hidden=!fx;
+  $('#pm-rsd').value=inv.rsdReceived??'';$('#pm-cdate').value=inv.convDate||'';
+  $('#pm-note').value=inv.payNote||'';
+  $('#pmUnpaid').hidden=!paid;
+  payInfo();$('#payModal').hidden=false;$('#pm-amt').focus();
+}
+function payInfo(){
+  const inv=payInv;if(!inv)return;const c=curOf(inv);if(c==='RSD'){$('#pm-info').innerHTML='';return}
+  const amt=+$('#pm-amt').value||0,rsd=+$('#pm-rsd').value||0,kpo=invRsd(inv);
+  $('#pm-info').innerHTML=`U KPO knjizi ovaj račun vredi <b>${money(kpo)} RSD</b> (kurs ${(+inv.rate||0).toFixed(4)}).`
+    +(rsd&&amt?`<br>Tvoj kurs pri konverziji: <b>${(rsd/amt).toFixed(4)}</b> · razlika u odnosu na KPO: <b>${rsd-kpo>=0?'+':'−'}${money(Math.abs(rsd-kpo))} RSD</b>`:'');
+}
+['#pm-amt','#pm-rsd'].forEach(s=>$(s).addEventListener('input',payInfo));
+$('#pmClose').onclick=()=>{$('#payModal').hidden=true;payInv=null};
+$('#payModal').addEventListener('click',e=>{if(e.target.id==='payModal'){$('#payModal').hidden=true;payInv=null}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#payModal').hidden){$('#payModal').hidden=true;payInv=null}});
+$('#pmSave').onclick=async()=>{
+  const inv=payInv;if(!inv||!invRef)return;const c=curOf(inv);
+  const amt=$('#pm-amt').value===''?null:+$('#pm-amt').value;
+  if(amt==null||!(amt>0)){toast('Upiši koliko je leglo');$('#pm-amt').focus();return}
+  const rsdV=$('#pm-rsd').value;
+  const up={status:'placen',paidDate:$('#pm-date').value||today(),received:amt,payNote:$('#pm-note').value.trim(),
+    rsdReceived:c==='RSD'?amt:(rsdV===''?null:+rsdV),convDate:c==='RSD'?'':($('#pm-cdate').value||(rsdV!==''?today():''))};
+  if(await write(()=>invRef.doc(inv.id).update(up))!==false){$('#payModal').hidden=true;payInv=null;
+    toast(c!=='RSD'&&up.rsdReceived==null?'Uplata upisana. Dinare upiši kad konvertuješ.':'Uplata upisana')}
+};
+$('#pmUnpaid').onclick=async()=>{
+  const inv=payInv;if(!inv||!invRef)return;
+  if(await write(()=>invRef.doc(inv.id).update({status:'izdat',paidDate:'',received:null,rsdReceived:null,convDate:'',payNote:''}))!==false){$('#payModal').hidden=true;payInv=null;toast('Vraćeno na neplaćeno')}
+};
 ['#q','#yearFilter','#statusFilter'].forEach(s=>$(s).addEventListener('input',renderList));
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -809,7 +895,7 @@ document.addEventListener('click',async e=>{
   if(a==='final'){const d=freshDraft(inv,'racun');d.items=[...inv.items.map(x=>({...x})),{desc:`Umanjenje za avansni račun ${inv.number}`,unit:'',qty:1,price:-invTotal(inv)}];d.fromQuote=inv.id;openDraft(d);go('novi');toast('Upiši punu vrednost usluge. Avans se odbija sam.')}
   if(a==='remind')openMail(inv,'reminder');
   if(a==='mail')openMail(inv,'send');
-  if(a==='paid'){const paid=inv.status!=='placen';await write(()=>invRef.doc(inv.id).update({status:paid?'placen':'izdat',paidDate:paid?today():''}));toast(paid?'Označeno kao plaćeno':'Vraćeno na neplaćeno')}
+  if(a==='paid')openPay(inv);
   if(a==='del'){
     if(b.dataset.armed){await write(()=>invRef.doc(inv.id).delete());toast('Račun '+inv.number+' obrisan')}
     else{b.dataset.armed=1;b.textContent='Potvrdi brisanje';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Obriši'}},4000)}
