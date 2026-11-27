@@ -680,7 +680,7 @@ const isQuote=i=>i.type==='predracun';
 const isAdv=i=>i.type==='avans';
 const isTpl=i=>i.type==='sablon';
 const counts=i=>!isQuote(i)&&!isTpl(i)&&i.status!=='storniran';
-const isKpoImport=i=>/^Uneto iz KPO/.test(i.note||'');
+const isKpoImport=i=>/^Uneto iz KPO/.test(i.internalNote||i.note||'');
 const overdue=i=>counts(i)&&i.status!=='placen'&&!!i.dueDate&&i.dueDate<today();
 const refFor=d=>d.ref||(d.number||'').replace(/[\/#]/g,'-').replace(/^-/,'');
 function nextNumber(year,type){
@@ -817,7 +817,7 @@ document.addEventListener('click',async e=>{
 });
 
 /* ---------- editor ---------- */
-const emptyClient=()=>({name:'',address:'',phone:'',pib:'',mb:''});
+const emptyClient=()=>({name:'',address:'',phone:'',pib:'',mb:'',email:''});
 // layout of the invoice: Serbian payer (tekući račun + IPS QR) or payer from abroad (IBAN, English). Old invoices without payType: by currency.
 const abroad=inv=>inv.payType?inv.payType==='strana':foreign(inv);
 // a client's payment type: as saved on the client, else as on the last invoice to that client
@@ -863,7 +863,7 @@ function fillClientPick(){
 }
 $('#e-clientPick').addEventListener('change',e=>{
   const c=clients.find(c=>c.id===e.target.value);if(!c)return;
-  draft.clientId=c.id;draft.client={name:c.name||'',address:c.address||'',phone:c.phone||'',pib:c.pib||'',mb:c.mb||''};draft.payType=clientPay(c);$('#e-payType').value=draft.payType;
+  draft.clientId=c.id;draft.client={name:c.name||'',address:c.address||'',phone:c.phone||'',pib:c.pib||'',mb:c.mb||'',email:c.email||''};draft.payType=clientPay(c);$('#e-payType').value=draft.payType;
   ['name','address','phone','pib','mb'].forEach(k=>$('#e-c-'+k).value=draft.client[k]);renderPaper();
 });
 function renderItems(){
@@ -899,26 +899,31 @@ function paperHTML(d){
   const two=n=>(+n||0).toFixed(2);
   const enF=n=>(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const apo=n=>{const [a,b]=two(n).split('.');return a.replace(/\B(?=(\d{3})+(?!\d))/g,"'")+'.'+b};
-  const cell=n=>fx?two(n):`<span class="cur"><span>RSD</span><span>${apo(n)}</span></span>`;
-  const priceCell=n=>fx?esc(String(+n||0)):`<span class="cur"><span>RSD</span><span>${apo(n)}</span></span>`;
+  const cell=n=>fx?enF(n):`<span class="cur"><span>RSD</span><span>${apo(n)}</span></span>`;
+  const priceCell=n=>fx?enF(n):`<span class="cur"><span>RSD</span><span>${apo(n)}</span></span>`;
+  // foreign invoice = the M-TEC English template: Latin-only address ending in ", Serbia"
+  const lat=t=>String(t||'').replace(/đ/g,'dj').replace(/Đ/g,'Dj').replace(/[čć]/g,'c').replace(/[ČĆ]/g,'C').replace(/š/g,'s').replace(/Š/g,'S').replace(/ž/g,'z').replace(/Ž/g,'Z');
+  const myAddr=fx&&s.address?lat(s.address)+(/serbia|srbija/i.test(s.address)?'':', Serbia'):s.address;
   const due=fx?(cur==='EUR'?`${enF(total)} €`:`${enF(total)} ${esc(cur)}`):`RSD ${apo(total)}`;
   // client address one part per line, as on the original invoices (new lines or commas split it)
-  const addrLines=String(d.client?.address||'').split(/\r?\n|,/).map(x=>x.trim()).filter(Boolean);
+  // foreign template: street on the first line, "3008 Bern, Switzerland" on the second (as on the M-TEC English invoices)
+  const rawAddr=String(d.client?.address||'');
+  const addrLines=(fx&&!/\n/.test(rawAddr)?rawAddr.replace(/,/,'\n').split('\n'):rawAddr.split(/\r?\n|,/)).map(x=>x.trim()).filter(Boolean);
   const items=(d.items||[]).filter(it=>it.desc||+it.price);
   const rows=[...items];while(rows.length<11)rows.push(null);
   const brand=s.brand||(s.name||'').replace(/^.*\bPR\b\s*/i,'')||'';
   const logo=s.logoUrl?`<img class="p-logo" src="${esc(s.logoUrl)}" alt="">`:(/mtec/i.test(s.web||'')?mtecLogo():'');
-  const notes=(fx?['VAT not charged according to Article 33 of the Serbian VAT Law.','Invoice is valid without stamp and signature.']:(s.footer||'').split('\n').filter(Boolean)).map(l=>`<p>${esc(l)}</p>`).join('')
+  const notes=(fx?[]:(s.footer||'').split('\n').filter(Boolean)).map(l=>`<p>${esc(l)}</p>`).join('')
     +(d.note?`<p style="color:#333;margin-top:4px">${esc(d.note).replace(/\n/g,'<br>')}</p>`:'');
   const title=q?(fx?'PROFORMA':'Predračun'):isAdv(d)?(fx?'ADVANCE INVOICE':'Avansni račun'):(fx?'INVOICE':'Račun');
-  const sumRows=fx?[['SUBTOTAL',two(total)],['DISCOUNT','0.00'],['SUBTOTAL LESS DISCOUNT',two(total)],['TAX RATE','0.00%'],['TOTAL TAX','0.00'],['SHIPPING/HANDLING','0.00']]
+  const sumRows=fx?[['SUBTOTAL',enF(total)],['DISCOUNT','0.00'],['SUBTOTAL LESS DISCOUNT',enF(total)],['TAX RATE','0.00%'],['TOTAL TAX','0.00'],['SHIPPING/HANDLING','0.00']]
     :[['SUBTOTAL',cell(total)],['Popust','0.00'],['Subtotal',cell(total)],['PDV stopa','0.00%'],['PDV','0.00'],['Ostali troškovi','0.00']];
-  return `<div class="paper">${d.status==='storniran'&&!q?'<div class="p-storno">STORNIRAN</div>':''}
+  return `<div class="paper">${d.status==='storniran'&&!q?`<div class="p-storno">${fx?'CANCELLED':'STORNIRAN'}</div>`:''}
   <div class="p-vert">${title}<b>${ph(d.number,'#000')}</b></div>
   <div class="p-head">
     <div style="min-width:0">
       <div class="p-brand">${ph(brand,'Naziv radnje')}</div>
-      <div class="muted">${ph(s.address,'Adresa')}</div>
+      <div class="muted"${fx?' style="white-space:nowrap"':''}>${ph(myAddr,fx?'Address':'Adresa')}</div>
       ${s.web?`<div class="muted"><span class="lnk">${esc(s.web)}</span></div>`:''}
       ${s.phone?`<div style="font-size:13px">${esc(s.phone)}</div>`:''}
       ${s.email?`<div class="muted">${esc(s.email)}</div>`:''}
@@ -932,11 +937,10 @@ function paperHTML(d){
       <div class="ln" style="${fx?'':'font-weight:700'}">${ph(d.client?.name,fx?'Client name':'Naziv kupca')}</div>
       ${addrLines.length?addrLines.map(l=>`<div class="ln">${esc(l)}</div>`).join(''):`<div class="ln">${ph('',fx?'Address':'Adresa kupca')}</div>`}
       ${d.client?.phone?`<div class="ln">${esc(d.client.phone)}</div>`:''}
+      ${fx&&d.client?.email?`<div class="ln"><span style="color:#1155cc;text-decoration:underline">${esc(d.client.email)}</span></div>`:''}
     </div>
     <div>
-      <div class="p-capline"></div>
-      ${fx?`<div class="ln">${ph(s.iban,'IBAN')}</div><div class="ln">Serbia</div>`
-        :`${d.client?.pib?`<div>PIB ${esc(d.client.pib)}</div>`:''}${d.client?.mb?`<div>MB ${esc(d.client.mb)}</div>`:''}`}
+      ${fx?'':`<div class="p-capline"></div>${d.client?.pib?`<div>PIB ${esc(d.client.pib)}</div>`:''}${d.client?.mb?`<div>MB ${esc(d.client.mb)}</div>`:''}`}
     </div>
     <dl class="p-dates">
       ${fx?`<dt>Invoice Date:</dt><dd>${dmy(d.issueDate).replace(/\.$/,'')}</dd><dt>Due Date:</dt><dd>${dmy(d.dueDate).replace(/\.$/,'')}</dd>`
@@ -944,17 +948,17 @@ function paperHTML(d){
     </dl>
   </div>
   <table class="p-items">
-    <thead><tr><th>${fx?'DESCRIPTION':'Opis'}</th><th style="width:90px">${fx?'QTY':'Kom'}</th><th style="width:206px">${fx?'UNIT PRICE':'Cena'}</th><th style="width:146px">TOTAL</th></tr></thead>
+    <thead><tr><th>${fx?'DESCRIPTION':'Opis'}</th><th style="width:90px">${fx?'QTY':'Kom'}</th><th style="width:${fx?140:206}px">${fx?'UNIT PRICE':'Cena'}</th><th style="width:146px">TOTAL</th></tr></thead>
     <tbody>${rows.map(it=>it?`<tr><td>${esc(it.desc)}</td><td class="c">${esc(String(it.qty))}</td><td class="${fx?'c':''}">${priceCell(it.price)}</td><td class="r">${cell(lineTotal(it))}</td></tr>`:`<tr><td></td><td></td><td></td><td class="r">0.00</td></tr>`).join('')}</tbody>
   </table>
   <div class="p-sum"><table>${sumRows.map(([k,v])=>`<tr><td class="k">${k}</td><td class="v">${v}</td></tr>`).join('')}</table></div>
   <div class="p-due">
-    <div class="pay">${fx?`${s.swift?'SWIFT: '+esc(s.swift):''}${s.bank?'<br>'+esc(s.bank):''}`:(qr?`<div class="p-qr"><img src="${qr}" alt="IPS QR kod"><span>Skenirajte u aplikaciji svoje banke (NBS IPS QR). Poziv na broj: ${esc(refNo)}</span></div>`:'')}</div>
+    <div class="pay">${fx?'<span style="text-decoration:underline">Payment instructions in attachment</span>':(qr?`<div class="p-qr"><img src="${qr}" alt="IPS QR kod"><span>Skenirajte u aplikaciji svoje banke (NBS IPS QR). Poziv na broj: ${esc(refNo)}</span></div>`:'')}</div>
     <div class="tot"><span class="k">${fx?'Balance Due':'Ukupno'}</span><span class="v">${due}</span></div>
   </div>
   <div class="p-ids">
     <div>Mat. Br.:&nbsp; ${ph(s.mb,'—')}</div>
-    <div class="pib">Pib: ${ph(s.pib,'—')}</div>
+    ${fx?`<div>PIB: ${ph(s.pib,'—')}</div>`:`<div class="pib">Pib: ${ph(s.pib,'—')}</div>`}
     <div class="full"><b>${fx?'Full company name:':'Naziv Firme:'}</b> ${esc((s.name||'').toUpperCase())}</div>
   </div>
   <div class="p-notes">${notes}</div>
@@ -1031,7 +1035,11 @@ $('#edPdf').onclick=async()=>{
   try{
     if(invRef&&!(await saveDraft()))return;
     const blob=await makePdfBlob();
-    const name=`Racun-${(draft.number||'').replace(/[\/\\]/g,'-').replace(/#/g,'')}-${(draft.client?.name||'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)}.pdf`.replace(/-+\.pdf$/,'.pdf');
+    const no=(draft.number||'').replace(/[\/\\]/g,'-').replace(/#/g,''),cl=(draft.client?.name||'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40);
+    // foreign clients get the English file name, as on the original M-TEC invoices (M-TEC_Invoice_024_Webfound.pdf)
+    const name=abroad(draft)
+      ?`${(S().brand||'Invoice').replace(/[^\p{L}\p{N}-]+/gu,'-')}_${isQuote(draft)?'Proforma':isAdv(draft)?'Advance_Invoice':'Invoice'}_${no}_${cl}.pdf`.replace(/[_-]+\.pdf$/,'.pdf')
+      :`Racun-${no}-${cl}.pdf`.replace(/-+\.pdf$/,'.pdf');
     await dl.save({filename:name,data:blob});toast('PDF preuzet');
   }catch(e){if(e?.code!=='declined')toast('PDF nije napravljen: '+(e?.message||e?.code||'greška'))}
   finally{b.disabled=false;b.textContent='Preuzmi PDF'}
