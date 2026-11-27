@@ -1023,7 +1023,7 @@ function paperHTML(d){
       <div class="ln" style="${fx?'':'font-weight:700'}">${ph(d.client?.name,fx?'Client name':'Naziv kupca')}</div>
       ${addrLines.length?addrLines.map(l=>`<div class="ln">${esc(l)}</div>`).join(''):`<div class="ln">${ph('',fx?'Address':'Adresa kupca')}</div>`}
       ${d.client?.phone?`<div class="ln">${esc(d.client.phone)}</div>`:''}
-      ${fx&&d.client?.email?`<div class="ln"><span style="color:#1155cc;text-decoration:underline">${esc(d.client.email)}</span></div>`:''}
+      ${d.client?.email?`<div class="ln"><span style="color:#1155cc;text-decoration:underline">${esc(d.client.email)}</span></div>`:''}
     </div>
     <div>
       ${fx?'':`<div class="p-capline"></div>${d.client?.pib?`<div>PIB ${esc(d.client.pib)}</div>`:''}${d.client?.mb?`<div>MB ${esc(d.client.mb)}</div>`:''}`}
