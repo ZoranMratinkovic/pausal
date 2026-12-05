@@ -39,8 +39,10 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background
 .top .wrap{display:flex;align-items:center;gap:20px;padding-block:10px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
 .brand .mark{width:28px;height:28px;border-radius:7px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-size:13px;font-weight:700}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;min-width:0;scrollbar-width:none}
-nav.tabs a{padding:8px 12px;border-radius:8px;color:var(--muted);text-decoration:none;white-space:nowrap;font-weight:500}
+/* menu wraps onto a second line when the screen is too narrow, so every item can always be tapped */
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;min-width:0;flex:1 1 auto}
+@media (max-width:1300px){#acctName{display:none}}
+nav.tabs a{padding:7px 9px;font-size:14.5px;border-radius:8px;color:var(--muted);text-decoration:none;white-space:nowrap;font-weight:500}
 nav.tabs a:hover{color:var(--fg);background:var(--surface-2)}
 nav.tabs a.on{color:var(--accent);background:var(--accent-soft)}
 main{padding-block:24px 64px}
@@ -72,7 +74,7 @@ main{padding-block:24px 64px}
 @media (max-width:760px){.hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-pct{text-align:left}}
 /* ---------- phone layout ---------- */
 .mbar,.msheet{display:none}
-@media (max-width:760px){
+@media (max-width:1024px){
   header.top nav.tabs{display:none}
   .top .wrap{justify-content:space-between;gap:10px}
   main{padding-block:16px calc(92px + env(safe-area-inset-bottom,0px))}
