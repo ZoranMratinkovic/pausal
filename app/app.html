@@ -532,7 +532,7 @@ table.list td.r,table.list th.r{text-align:right}
   <section class="view" id="v-porezi">
     <div class="head">
       <div><h2>Porez i doprinosi</h2><p>Nalozi za uplatu sa QR kodom za svaki mesec. Podatke upišeš jednom, iz rešenja Poreske uprave.</p></div>
-      <div class="actions"><select id="taxMonth" style="width:auto" aria-label="Mesec"></select><button class="primary" id="taxPaid">Označi kao plaćeno</button></div>
+      <div class="actions"><select id="taxMonth" style="width:auto" aria-label="Mesec"></select><button class="primary" id="taxPaid">Označi kao plaćeno</button><button id="taxPaidAll">Plaćeno sve do ovog meseca</button></div>
     </div>
     <div id="taxStatus" style="margin-bottom:14px"></div>
     <div id="taxSlips" class="grid g2" style="align-items:start"></div>
@@ -1572,6 +1572,16 @@ function renderTaxSlips(){
 }
 $('#taxMonth').addEventListener('change',renderTaxSlips);
 $('#taxPaid').onclick=()=>{const key=$('#taxMonth').value,pm={...(S().paidMonths||{})};if(pm[key])delete pm[key];else pm[key]=today();saveSettings({paidMonths:pm});toast(pm[key]?'Označeno kao plaćeno':'Vraćeno na neplaćeno')};
+// one click: every month from the first invoice up to the chosen month is marked paid (months already marked keep their date)
+$('#taxPaidAll').onclick=()=>{
+  const key=$('#taxMonth').value;if(!key)return;
+  const first=invoices.map(i=>(i.issueDate||'').slice(0,7)).filter(Boolean).sort()[0]||key;
+  const pm={...(S().paidMonths||{})};let [yy,mm]=first.split('-').map(Number),n=0;
+  while(`${yy}-${pad2(mm)}`<=key){const k=`${yy}-${pad2(mm)}`;if(!pm[k]){pm[k]=today();n++}if(++mm>12){mm=1;yy++}}
+  const [ky,km]=key.split('-');
+  if(!n){toast(`Svi meseci do ${MONTHS_FULL[+km-1]} ${ky}. su već plaćeni`);return}
+  saveSettings({paidMonths:pm});toast(`Označeno kao plaćeno: ${n} ${n===1?'mesec':'meseci'} (do ${MONTHS_FULL[+km-1]} ${ky}.)`);
+};
 function renderTaxes(){renderTaxTable();fillTaxMonths();renderTaxSlips()}
 
 /* ---------- troškovi ---------- */
