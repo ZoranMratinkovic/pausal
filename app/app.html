@@ -70,6 +70,72 @@ main{padding-block:24px 64px}
 .hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}
 .hero-stats .num{font-size:1.05rem;font-weight:600;margin-top:2px}
 @media (max-width:760px){.hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-pct{text-align:left}}
+/* ---------- phone layout ---------- */
+.mbar,.msheet{display:none}
+@media (max-width:760px){
+  header.top nav.tabs{display:none}
+  .top .wrap{justify-content:space-between;gap:10px}
+  main{padding-block:16px calc(92px + env(safe-area-inset-bottom,0px))}
+  h2{font-size:1.25rem}
+  .head{margin-bottom:14px}.head .actions{width:100%}
+  .card{padding:14px}
+  .big{font-size:1.35rem}
+  /* bottom bar */
+  .mbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+  .mbar a,.mbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11px;font-weight:600;color:var(--muted);text-decoration:none;background:none;border:0;padding:4px 0;border-radius:10px}
+  .mbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mbar a.on,.mbar button.on{color:var(--accent)}
+  .mbar .mbar-add{align-self:center;justify-self:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--accent-fg)!important;justify-content:center;margin-top:-22px;box-shadow:0 4px 14px rgba(20,40,90,.3)}
+  .mbar .mbar-add svg{width:28px;height:28px;stroke-width:2.4}
+  .msheet{position:fixed;inset:0;z-index:11;background:rgba(10,15,25,.45);display:flex;align-items:flex-end}
+  .msheet[hidden]{display:none}
+  .msheet-card{width:100%;background:var(--surface);border-radius:16px 16px 0 0;padding:16px 16px calc(84px + env(safe-area-inset-bottom,0px))}
+  .msheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .msheet-grid a{padding:14px 12px;border:1px solid var(--line);border-radius:10px;color:var(--fg);text-decoration:none;font-weight:600}
+  .msheet-grid a.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .msheet-acct{display:flex;gap:16px;justify-content:center;margin-top:14px}.msheet-acct a{color:var(--muted);text-decoration:none;font-weight:600}
+  .acct a{display:none}
+  /* home: the big limit card already says it all */
+  .limit-cards{display:none}
+  .dash-mini{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .dash-mini .card{padding:10px}.dash-mini .label{font-size:10px;letter-spacing:.03em}
+  .dash-mini .big{font-size:1rem;overflow-wrap:anywhere}.dash-mini .sub{font-size:11px}
+  .hero{padding:16px}.hero .meter{height:14px;margin:12px 0}
+  /* lists: one card per row */
+  .tablewrap{overflow:visible;border:0;background:none}
+  table.list{min-width:0!important;border:0}
+  table.list thead{display:none}
+  table.list,table.list tbody,table.list tr,table.list td{display:block;width:100%}
+  table.list tr{background:var(--surface);border:1px solid var(--line)!important;border-radius:var(--r);padding:10px 14px;margin-bottom:10px}
+  table.list td{border:0!important;padding:4px 0!important;display:flex;justify-content:space-between;align-items:baseline;gap:14px;text-align:right!important;min-height:0}
+  table.list td::before{content:attr(data-label);flex:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:left}
+  table.list td[data-label=""]::before{display:none}
+  table.list td::before{font-family:var(--f-ui)}
+  table.list td>.cv{min-width:0;overflow-wrap:anywhere}
+  table.list:not(.inv-list) td:first-child{display:block;text-align:left!important;font-weight:600;padding-bottom:6px!important}
+  table.list:not(.inv-list) td:first-child::before{display:none}
+  body .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* invoices: "#024 · 12.10.2026.  [Plaćen]" / client / amounts / buttons */
+  table.inv-list tr{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center}
+  table.inv-list td{display:block}
+  table.inv-list td:nth-child(1){grid-column:1;grid-row:1}
+  table.inv-list td:nth-child(2){grid-column:2;grid-row:1;text-align:left!important;color:var(--muted);font-size:13px}
+  table.inv-list td:nth-child(6){grid-column:3;grid-row:1}
+  table.inv-list td:nth-child(3){grid-column:1/-1;grid-row:2;text-align:left!important;font-weight:600;overflow-wrap:anywhere}
+  table.inv-list td:nth-child(4),table.inv-list td:nth-child(5){grid-column:1/-1;display:flex}
+  table.inv-list td:nth-child(7){grid-column:1/-1}
+  table.inv-list td:nth-child(-n+3)::before,table.inv-list td:nth-child(6)::before{display:none}
+  table.inv-list td:nth-child(5) .sub{display:inline;margin-left:6px}
+  table.list td:empty{display:none}
+  table.list td:first-child{font-size:1.05rem}
+  table.list td .actions{justify-content:flex-start!important;flex-wrap:wrap!important;width:100%;padding-top:6px}
+  table.list td input,table.list td select{max-width:62%}
+  .toolbar input,.toolbar select{max-width:none;flex:1 1 140px}
+  /* invoice editor: Save stays in reach */
+  #v-novi>.head{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);z-index:6;background:var(--bg);padding:8px 0;margin:-8px 0 8px}
+  #v-novi>.head>div:first-child p{display:none}
+  #v-novi>.head .actions button{padding:7px 10px;font-size:13px}
+}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.neutral{background:var(--surface-2);color:var(--muted)}
 .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -259,6 +325,31 @@ table.list td.r,table.list th.r{text-align:right}
     <div class="acct"><span id="acctName"></span><a href="korisnici.php">Moj nalog</a><a href="logout.php">Odjava</a></div>
   </div>
 </header>
+<!-- phone: bottom bar with the main places + a sheet with everything else -->
+<nav class="mbar" id="mbar" aria-label="Meni">
+  <a href="#pregled" data-v="pregled"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Pregled</a>
+  <a href="#racuni" data-v="racuni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/></svg>Računi</a>
+  <a href="#novi" data-v="novi" class="mbar-add" aria-label="Novi račun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a href="#porezi" data-v="porezi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>Porez</a>
+  <button type="button" id="mbarMore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Više</button>
+</nav>
+<div class="msheet" id="msheet" hidden>
+  <div class="msheet-card" role="dialog" aria-label="Svi delovi aplikacije">
+    <div class="msheet-grid">
+      <a href="#pregled" data-v="pregled">Pregled</a>
+      <a href="#novi" data-v="novi">Novi račun</a>
+      <a href="#racuni" data-v="racuni">Računi</a>
+      <a href="#kupci" data-v="kupci">Kupci i usluge</a>
+      <a href="#porezi" data-v="porezi">Porez</a>
+      <a href="#troskovi" data-v="troskovi">Troškovi</a>
+      <a href="#dugovanja" data-v="dugovanja">Dugovanja</a>
+      <a href="#kpo" data-v="kpo">KPO knjiga</a>
+      <a href="#kalkulator" data-v="kalkulator">Kalkulatori</a>
+      <a href="#firma" data-v="firma">Moja firma</a>
+    </div>
+    <div class="msheet-acct"><a href="korisnici.php">Moj nalog</a><a href="logout.php">Odjava</a></div>
+  </div>
+</div>
 
 <main class="wrap">
   <div id="banner" class="banner" hidden></div>
@@ -275,7 +366,7 @@ table.list td.r,table.list th.r{text-align:right}
     </div>
     <div id="limitAlert"></div>
     <div class="card hero" id="limitHero"></div>
-    <div class="grid g2">
+    <div class="grid g2 limit-cards">
       <div class="card">
         <div class="label">Promet u <span id="curYear"></span>. godini · limit za paušal</div>
         <div class="big num" id="yearSum">0,00 RSD</div>
@@ -289,7 +380,7 @@ table.list td.r,table.list th.r{text-align:right}
         <div class="sub" id="rollNote"></div>
       </div>
     </div>
-    <div class="grid g3" style="margin-top:16px">
+    <div class="grid g3 dash-mini" style="margin-top:16px">
       <div class="card"><div class="label">Nenaplaćeno</div><div class="big num" id="unpaid">0,00</div><div class="sub" id="unpaidNote"></div></div>
       <div class="card"><div class="label">Ovaj mesec</div><div class="big num" id="monthSum">0,00</div><div class="sub" id="monthNote"></div></div>
       <div class="card"><div class="label">Sledeći broj računa</div><div class="big num" id="nextNo">1/2026</div><div class="sub">Automatski, po redu</div></div>
@@ -728,16 +819,30 @@ const VIEWS=['pregled','novi','racuni','kupci','porezi','troskovi','dugovanja','
 function route(){
   let v=(location.hash||'').slice(1); if(!VIEWS.includes(v))v='pregled';
   $$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
-  $$('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  $$('#tabs a,#mbar a,#msheet a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  $('#mbarMore').classList.toggle('on',!['pregled','racuni','novi','porezi'].includes(v));
+  $('#msheet').hidden=true;
   if(v==='novi'&&!draft)openDraft(freshDraft());
   if(v==='novi')requestAnimationFrame(fitPaper);
   window.scrollTo(0,0);
 }
 function go(v){if(location.hash==='#'+v)route();else location.hash=v}
+$('#mbarMore').onclick=()=>{$('#msheet').hidden=!$('#msheet').hidden};
+$('#msheet').addEventListener('click',e=>{if(e.target.id==='msheet'||e.target.closest('a'))$('#msheet').hidden=true});
+// phone: every list table turns into cards; each cell gets the name of its column as a label
+function labelTables(){
+  $$('table.list').forEach(t=>{const hs=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());if(!hs.length)return;
+    t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{
+      if(td.dataset.label!==undefined)return;td.dataset.label=hs[i]||'';
+      // a cell made of several parts (name + tag + address) stays one block next to its label
+      if(td.childNodes.length>1&&!td.querySelector('.actions')){const w=document.createElement('span');w.className='cv';w.append(...td.childNodes);td.append(w)}
+    }))});
+}
+let lblT=0;new MutationObserver(()=>{clearTimeout(lblT);lblT=setTimeout(labelTables,30)}).observe(document.querySelector('main'),{childList:true,subtree:true});
 window.addEventListener('hashchange',route);
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='novi'){openDraft(freshDraft())}go(g.dataset.go)}});
 // the "Novi račun" tab must never reopen an already saved invoice for editing
-document.addEventListener('click',e=>{if(e.target.closest('#tabs a[data-v="novi"]')&&editingId)openDraft(freshDraft())},true);
+document.addEventListener('click',e=>{if(e.target.closest('#tabs a[data-v="novi"],#mbar a[data-v="novi"],#msheet a[data-v="novi"]')&&editingId)openDraft(freshDraft())},true);
 const NO_CLIENT='Kupac nije upisan';
 
 /* ---------- dashboard ---------- */
@@ -838,7 +943,7 @@ function statusPill(i){
 }
 function invTable(list,compact){
   if(!list.length)return `<div class="tablewrap"><div class="empty"><strong>Još nema računa</strong>Klikni „Novi račun” i sačuvaj prvi. Raniji računi iz Excela unesi isto tako, da bi limiti bili tačni.</div></div>`;
-  return `<div class="tablewrap"><table class="list"><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th class="r">Iznos</th><th class="r">Leglo</th><th>Status</th><th class="r"></th></tr></thead><tbody>${
+  return `<div class="tablewrap"><table class="list inv-list"><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th class="r">Iznos</th><th class="r">Leglo</th><th>Status</th><th class="r"></th></tr></thead><tbody>${
     list.map(i=>`<tr data-id="${esc(i.id)}"><td class="num"><b>${esc(i.number)}</b></td><td class="num">${dmy(i.issueDate)}</td><td>${esc(i.client?.name||'')}</td>
     <td class="r num">${money(invTotal(i))} ${esc(i.currency||'RSD')}</td><td class="r num">${receivedCell(i)}</td><td>${statusPill(i)}</td>
     <td class="r"><div class="actions" style="justify-content:flex-end;flex-wrap:nowrap">
