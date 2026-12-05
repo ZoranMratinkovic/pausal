@@ -59,6 +59,17 @@ main{padding-block:24px 64px}
 .meter{height:10px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:12px 0 8px}
 .meter i{display:block;height:100%;border-radius:99px;background:var(--ok)}
 .meter.warn i{background:var(--warn)}.meter.bad i{background:var(--bad)}
+/* home: how much is left until the paušal limit */
+.hero{border:2px solid var(--accent);padding:22px 24px;margin-bottom:16px}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hero-left{font-size:clamp(2rem,6vw,3rem);font-weight:700;line-height:1.05;margin-top:6px;letter-spacing:-.02em}
+.hero-left.ok{color:var(--ok)}.hero-left.warn{color:var(--warn)}.hero-left.bad{color:var(--bad)}
+.hero-fx{color:var(--muted);font-size:14px;margin-top:4px}
+.hero-pct{text-align:right}.hero-pct b{font-size:1.6rem;font-family:var(--f-num)}
+.hero .meter{height:18px;margin:16px 0 14px}
+.hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 20px}
+.hero-stats .num{font-size:1.05rem;font-weight:600;margin-top:2px}
+@media (max-width:760px){.hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-pct{text-align:left}}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.neutral{background:var(--surface-2);color:var(--muted)}
 .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -263,6 +274,7 @@ table.list td.r,table.list th.r{text-align:right}
       <div class="actions"><button class="primary" data-go="novi">+ Novi račun</button></div>
     </div>
     <div id="limitAlert"></div>
+    <div class="card hero" id="limitHero"></div>
     <div class="grid g2">
       <div class="card">
         <div class="label">Promet u <span id="curYear"></span>. godini · limit za paušal</div>
@@ -733,6 +745,39 @@ function meter(el,val,lim){
   const p=lim?val/lim:0;el.className='meter'+(p>=.95?' bad':p>=.8?' warn':'');
   el.firstElementChild.style.width=Math.min(100,p*100).toFixed(1)+'%';return p;
 }
+// Big card on the home page: how much can still be invoiced this year before the paušal limit.
+function renderLimitHero(s,y,yr,p1,roll){
+  const lim=+s.limitPausal||0,left=Math.max(0,lim-yr),over=Math.max(0,yr-lim),cls=p1>=.95?'bad':p1>=.8?'warn':'ok';
+  // approximate amounts in foreign currency: the newest invoice rate per currency
+  const lastRate=c=>{const i=[...invoices].filter(i=>i.currency===c&&+i.rate>0).sort((a,b)=>(b.issueDate||'').localeCompare(a.issueDate||''))[0];return i?+i.rate:0};
+  const fx=['EUR','CHF'].map(c=>[c,lastRate(c)]).filter(([,r])=>r).map(([c,r])=>`≈ ${money(left/r)} ${c}`).join(' · ');
+  // pace: invoiced so far ÷ part of the year that has passed
+  const now=new Date(),start=new Date(y,0,1),end=new Date(y+1,0,1),part=(now-start)/(end-start);
+  const perMonth=part>0?yr/(part*12):0,proj=part>0?yr/part:0;
+  let pace='';
+  if(yr>0&&part>0.02){
+    if(proj<=lim)pace=`<div class="label">Ovim tempom do 31.12.</div><div class="num">${money(proj)}</div><div class="sub">ostalo bi ${money(lim-proj)} RSD</div>`;
+    else{const d=new Date(start.getTime()+(lim/proj)*(end-start));
+      pace=`<div class="label">Ovim tempom</div><div class="num" style="color:var(--bad)">limit oko ${dmy(iso(d))}</div><div class="sub">do kraja godine ${money(proj)} RSD</div>`}
+  }
+  const daysLeft=Math.ceil((end-now)/864e5);
+  $('#limitHero').innerHTML=`
+    <div class="hero-top">
+      <div style="min-width:0">
+        <div class="label">${over?`Limit za paušal u ${y}. je pređen`:`Do limita za paušal u ${y}. ostalo je`}</div>
+        <div class="hero-left num ${cls}">${over?'+'+money(over):money(left)} RSD</div>
+        ${!over&&fx?`<div class="hero-fx">${fx} <span class="sub">(po kursu sa poslednjeg računa)</span></div>`:''}
+      </div>
+      <div class="hero-pct"><b>${(p1*100).toFixed(1)}%</b><div class="sub">limita iskorišćeno</div></div>
+    </div>
+    <div class="meter ${cls==='ok'?'':cls}"><i style="width:${Math.min(100,p1*100).toFixed(1)}%"></i></div>
+    <div class="hero-stats">
+      <div><div class="label">Fakturisano u ${y}.</div><div class="num">${money(yr)}</div><div class="sub">od ${money(lim)} RSD</div></div>
+      <div><div class="label">Prosek mesečno</div><div class="num">${money(perMonth)}</div><div class="sub">do danas</div></div>
+      <div>${pace||`<div class="label">Do kraja godine</div><div class="num">${daysLeft} dana</div>`}</div>
+      <div><div class="label">Limit za PDV (12 mes.)</div><div class="num">${money(Math.max(0,(+s.limitPdv||0)-roll))}</div><div class="sub">još ostalo RSD</div></div>
+    </div>`;
+}
 function renderDash(){
   const s=S(),now=new Date(),y=now.getFullYear(),t=today();
   $('#curYear').textContent=y;
@@ -750,6 +795,7 @@ function renderDash(){
   $('#rollSum').textContent=money(roll)+' RSD';
   const p2=meter($('#rollMeter'),roll,s.limitPdv);
   $('#rollNote').textContent=`${(p2*100).toFixed(1)}% od ${money(s.limitPdv)} · od ${dmy(from12)} do danas`;
+  renderLimitHero(s,y,yr,p1,roll);
   const al=[];
   if(p1>=.8)al.push([p1>=.95?'bad':'warn',`Promet u ${y}. je ${(p1*100).toFixed(0)}% limita za paušal. Ostalo je još ${money(Math.max(0,s.limitPausal-yr))} RSD. Pre sledećeg većeg računa proveri sa knjigovođom.`]);
   if(p2>=.8)al.push([p2>=.95?'bad':'warn',`Promet u poslednjih 12 meseci je ${(p2*100).toFixed(0)}% limita za PDV. Kad pređe ${money(s.limitPdv)} RSD, moraš da uđeš u sistem PDV-a.`]);
